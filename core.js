@@ -11,7 +11,9 @@ export const ts=()=>FS.serverTimestamp();
 export const norm=d=>{const o={id:d.id,...d.data()};for(const k in o){const v=o[k];if(v&&typeof v.toMillis==="function")o[k]=v.toMillis()}return o};
 /* tell the server-side mailer (Apps Script) that something happened. It only receives an id, never content. */
 export const ping=p=>{if(!NOTIFY_URL)return;try{fetch(NOTIFY_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)}).catch(()=>{})}catch(e){}};
-export async function ensureUser(u){const r=dref("users",u.uid);const s=await FS.getDoc(r);if(!s.exists())await FS.setDoc(r,{name:((u.displayName||"").slice(0,100))||"User",email:u.email||"",createdAt:ts()})}
+const _eu={};
+/* creates users/{uid} once. Safe to call many times at the same time (sign-in + auth listener) */
+export function ensureUser(u){if(_eu[u.uid])return _eu[u.uid];return _eu[u.uid]=(async()=>{try{const r=dref("users",u.uid);const s=await FS.getDoc(r);if(!s.exists())await FS.setDoc(r,{name:((u.displayName||"").slice(0,100))||"User",email:u.email||"",createdAt:ts()})}catch(e){console.warn("ensureUser",e)}})()}
 export async function signIn(){const r=await AU.signInWithPopup(auth,new AU.GoogleAuthProvider());await ensureUser(r.user);return r.user}
 export const whenUser=()=>new Promise(res=>{const un=AU.onAuthStateChanged(auth,u=>{un();res(u)})});
 export const newId=()=>"CC-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b%32]).join("");
