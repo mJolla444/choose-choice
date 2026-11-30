@@ -1,4 +1,4 @@
-import {FS,col,dref,ts,ping,signIn,whenUser,esc,newId,avState,AVLBL} from "./core.js";
+import {FS,col,dref,norm,ts,ping,signIn,whenUser,esc,newId,avState,AVLBL} from "./core.js";
 import {validPhone,cleanPhone,geoHTML,bindGeo} from "./common.js";
 const root=document.getElementById("flow-root");
 const card=h=>root.innerHTML=`<section style="max-width:640px"><h1>Send a service request</h1>${h}</section>`;
@@ -7,7 +7,7 @@ async function start(){
   try{await (window.CC&&window.CC.ready)}catch(e){}
   if(!pid)return card('<div class="c"><p>Please choose a provider first.</p><a class="btn" href="providers.html">Find professionals</a></div>');
   card('<div class="c">Loading…</div>');
-  let p=null;try{const s=await FS.getDoc(dref("providers",pid));if(s.exists())p=s.data()}catch(e){}
+  let p=null;try{const s=await FS.getDoc(dref("providers",pid));if(s.exists())p=norm(s)}catch(e){}
   if(!p||p.status!=="approved")return card('<div class="c"><p>This provider is not available.</p><a class="btn" href="providers.html">Find professionals</a></div>');
   const u=await whenUser();
   if(!u)return card(`<p class="m">Sign in so you can track this request and see the provider's updates.</p><button class="btn" id="si">Continue with Google</button><p class="err" id="e"></p>`),root.querySelector("#si").onclick=async()=>{try{await signIn();start()}catch(e){root.querySelector("#e").textContent="Sign-in was cancelled or failed."}};
